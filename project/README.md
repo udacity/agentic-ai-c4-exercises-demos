@@ -55,6 +55,8 @@ Add your OpenAI-compatible API key:
 
 This project uses a custom OpenAI-compatible proxy hosted at https://openai.vocareum.com/v1.
 
+Use the `gpt-6-luna` model with `reasoning_effort` set to `"none"` (it takes tools only with that). With smolagents, create the model as the lessons do (`NoStopOpenAIServerModel` with `extra_body={"reasoning_effort": "none"}`), because gpt-6-luna rejects the `stop` parameter smolagents sends.
+
 ## How to Run the Project
 
 Start by defining your agents in the `"YOUR MULTI AGENT STARTS HERE"` section inside `template.py`. Once your agent team is ready:
