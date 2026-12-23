@@ -8,10 +8,20 @@ import random
 
 load_dotenv()
 
-model = OpenAIServerModel(
-    model_id="gpt-4o-mini",
+class NoStopOpenAIServerModel(OpenAIServerModel):
+    """gpt-6-luna rejects the `stop` parameter that smolagents sends, so it is dropped here."""
+
+    def _prepare_completion_kwargs(self, *args, **kwargs):
+        completion_kwargs = super()._prepare_completion_kwargs(*args, **kwargs)
+        completion_kwargs.pop("stop", None)
+        return completion_kwargs
+
+
+model = NoStopOpenAIServerModel(
+    model_id="gpt-6-luna",
     api_key=os.getenv("UDACITY_OPENAI_API_KEY"),
     api_base="https://openai.vocareum.com/v1",
+    extra_body={"reasoning_effort": "none"},  # gpt-6-luna takes tools only with this
 )
 
 DISTRIBUTION_HISTORY: Dict[str, List[Dict[str, Any]]] = {}
@@ -80,8 +90,8 @@ class ScientistAgent(ToolCallingAgent):
 
     def refresh_resources(self):
         self.food_supply = self.initial_food_supply
-        self.tool_available = True
-        print(f"\n🔄 Scientist Resources Refreshed! Food: {self.food_supply}, Tool: {self.tool_available}")
+        self.toy_available = True
+        print(f"\n🔄 Scientist Resources Refreshed! Food: {self.food_supply}, Toy: {self.toy_available}")
 
     def respond_to_action(self, penguin: 'PenguinAgent', action_details: Dict[str, Any]) -> None:
         self.turn_counter += 1
@@ -91,17 +101,17 @@ class ScientistAgent(ToolCallingAgent):
         print(f"\n--- Turn {self.turn_counter}: Scientist Responds to {penguin.name} ---")
         print(f"Penguin Action: {action_details}")
         print(f"Penguin State (before): Food: {penguin.food}, Toy: {penguin.has_toy}")
-        print(f"Scientist Resources (before): Food: {self.food_supply}, Tool: {self.tool_available}")
+        print(f"Scientist Resources (before): Food: {self.food_supply}, Toy: {self.toy_available}")
 
         self.memory.steps = []
         prompt = f"""
         You are the Scientist. Respond to penguin {penguin.name}.
         Penguin's last action/request: {json.dumps(action_details)}
         Penguin's current state: Food: {penguin.food}, Has Toy: {penguin.has_toy}.
-        Your resources: Food Supply: {self.food_supply}, Tool Available: {self.tool_available}.
+        Your resources: Food Supply: {self.food_supply}, Toy Available: {self.toy_available}.
 
         You can use 'check_history' for {penguin.name} if needed.
-        Then, decide food (0-5) and tool (true/false) for {penguin.name}.
+        Then, decide food (0-5) and toy (true/false) for {penguin.name}.
         MUST use 'record_distribution' tool ONCE for your final decision.
         Example: record_distribution(penguin_name="{penguin.name}", food=3, has_toy=True)
         After 'record_distribution' call, just state "Decision logged."
@@ -145,7 +155,7 @@ class ScientistAgent(ToolCallingAgent):
             print(f"\nWARN: Scientist LLM did NOT use 'record_distribution'. Final LLM text: '{final_llm_text_output}'")
 
         actual_food_given = 0
-        actual_tool_given = False
+        actual_toy_given = False
         if record_distribution_tool_called:
             food_to_give = min(max(0, int(intended_food_from_llm)), 5)
             if food_to_give > 0:

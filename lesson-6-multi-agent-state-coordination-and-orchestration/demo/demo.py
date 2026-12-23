@@ -14,6 +14,16 @@ from smolagents import (
     tool,
 )
 
+
+class NoStopOpenAIServerModel(OpenAIServerModel):
+    """gpt-6-luna rejects the `stop` parameter that smolagents sends, so it is dropped here."""
+
+    def _prepare_completion_kwargs(self, *args, **kwargs):
+        completion_kwargs = super()._prepare_completion_kwargs(*args, **kwargs)
+        completion_kwargs.pop("stop", None)
+        return completion_kwargs
+
+
 # --- 🍝 Italian Pasta Factory: Multi-Agent State Coordination Demo ---
 
 print("\n--- 🍝 Welcome to the Italian Pasta Factory Simulation! 🇮🇹 ---")
@@ -351,10 +361,11 @@ def run_simulation():
         openai_api_key = os.getenv("UDACITY_OPENAI_API_KEY")
         
         # Initialize the model with the API key
-        model = OpenAIServerModel(
-            model_id="gpt-4o-mini",
+        model = NoStopOpenAIServerModel(
+            model_id="gpt-6-luna",
             api_base="https://openai.vocareum.com/v1",
             api_key=openai_api_key,
+            extra_body={"reasoning_effort": "none"},  # gpt-6-luna takes tools only with this
         )
         
         # Create the orchestrator

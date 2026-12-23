@@ -8,10 +8,20 @@ import json
 dotenv.load_dotenv(dotenv_path="../.env")
 openai_api_key = os.getenv("UDACITY_OPENAI_API_KEY")
 
-model = OpenAIServerModel(
-    model_id="gpt-4o-mini",
+class NoStopOpenAIServerModel(OpenAIServerModel):
+    """gpt-6-luna rejects the `stop` parameter that smolagents sends, so it is dropped here."""
+
+    def _prepare_completion_kwargs(self, *args, **kwargs):
+        completion_kwargs = super()._prepare_completion_kwargs(*args, **kwargs)
+        completion_kwargs.pop("stop", None)
+        return completion_kwargs
+
+
+model = NoStopOpenAIServerModel(
+    model_id="gpt-6-luna",
     api_base="https://openai.vocareum.com/v1",
     api_key=openai_api_key,
+    extra_body={"reasoning_effort": "none"},  # gpt-6-luna takes tools only with this
 )
 
 class BookingSystem:

@@ -69,4 +69,4 @@ From the `solution` folder, run:
 python solution.py
 ```
 
-Like the starter and the demo, the script reads your API key from `UDACITY_OPENAI_API_KEY` and uses `gpt-4o-mini`. `run_demo()` processes three orders (a standard spaghetti order, a custom pasta request and a rush fettuccine order) and prints the factory state before and after.
+Like the starter and the demo, the script reads your API key from `UDACITY_OPENAI_API_KEY` and uses `gpt-6-luna`. `run_demo()` processes three orders (a standard spaghetti order, a custom pasta request and a rush fettuccine order) and prints the factory state before and after.
